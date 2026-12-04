@@ -180,14 +180,14 @@ export default function TeamWorkHistoryPage() {
             assignedDate: matchedAssignment?.assignedAt
               ? new Date(matchedAssignment.assignedAt).toISOString().split('T')[0]
               : proj.startDate
-              ? new Date(proj.startDate).toISOString().split('T')[0]
-              : '2026-01-15',
+                ? new Date(proj.startDate).toISOString().split('T')[0]
+                : '2026-01-15',
             startedDate:
               !wi.status || wi.status === 'TODO'
                 ? undefined
                 : proj.startDate
-                ? new Date(proj.startDate).toISOString().split('T')[0]
-                : '2026-01-20',
+                  ? new Date(proj.startDate).toISOString().split('T')[0]
+                  : '2026-01-20',
             completionDate: isDone
               ? proj.updatedAt
                 ? new Date(proj.updatedAt).toISOString().split('T')[0]
@@ -292,8 +292,8 @@ export default function TeamWorkHistoryPage() {
   const totalCreditedContribution =
     historyRecords.length > 0
       ? historyRecords
-          .filter((r) => (r.finalStatus || '').toLowerCase() === 'completed')
-          .reduce((acc, r) => acc + (r.predefinedWeight ?? 0), 0)
+        .filter((r) => (r.finalStatus || '').toLowerCase() === 'completed')
+        .reduce((acc, r) => acc + (r.predefinedWeight ?? 0), 0)
       : 0;
 
   // Filtered History Records
@@ -429,7 +429,7 @@ export default function TeamWorkHistoryPage() {
       navigation={ADMIN_NAVIGATION}
       user={userDisplay}
       notificationsCount={2}
-      onNotificationClick={() => {}}
+      onNotificationClick={() => { }}
       onProfileClick={() => navigate('/admin/profile')}
       onLogoutClick={handleLogout}
     >

@@ -333,27 +333,68 @@ export const keycloakLogin = async (req: Request, res: Response): Promise<void> 
     }
 
     const cleanUsername = username.toString().trim();
+    const cleanPhone = normalizePhoneNumber(cleanUsername);
+
+    // Look up in database to get exact registered email (or if username/phone was given)
+    let user = await User.findOne({
+      $or: [
+        { email: cleanUsername.toLowerCase() },
+        { username: cleanUsername.toLowerCase() },
+        { phoneNumber: cleanUsername },
+        { phoneNumber: cleanPhone },
+        { userId: { $regex: new RegExp(`^${cleanUsername}$`, 'i') } },
+      ],
+    });
+
+    const keycloakTarget = user?.email || cleanUsername;
 
     // Authenticate directly with Keycloak
-    const kcResult = await loginWithKeycloak(cleanUsername, password);
+    let kcResult = await loginWithKeycloak(keycloakTarget, password);
+
+    // If initial attempt with keycloakTarget failed and target was different from cleanUsername, try cleanUsername as well
+    if ((!kcResult.success || !kcResult.tokens) && keycloakTarget !== cleanUsername) {
+      kcResult = await loginWithKeycloak(cleanUsername, password);
+    }
 
     if (!kcResult.success || !kcResult.tokens) {
+      // Keycloak failed: check MongoDB database password directly as secure fallback
+      if (user && user.password && (await user.comparePassword(password))) {
+        if (user.accountStatus !== 'ACTIVE') {
+          res.status(403).json({
+            success: false,
+            message: `Your account status is ${user.accountStatus.toLowerCase()}. Please contact an administrator.`,
+          });
+          return;
+        }
+
+        const token = generateToken(user._id.toString(), user.role, user.userId, user.phoneNumber);
+        res.status(200).json({
+          success: true,
+          message: 'Authentication successful',
+          token,
+          user: formatUserResponse(user),
+        });
+        return;
+      }
+
       res.status(401).json({
         success: false,
-        message: kcResult.error || 'Invalid credentials in Keycloak.',
+        message: kcResult.error || 'Invalid credentials in Keycloak or Local System.',
       });
       return;
     }
 
     // Identify user in MongoDB database
-    const cleanEmail = cleanUsername.toLowerCase();
-    let user = await User.findOne({
-      $or: [
-        { email: cleanEmail },
-        { username: cleanEmail },
-        { phoneNumber: cleanUsername },
-      ],
-    });
+    const cleanEmail = (kcResult.tokens ? keycloakTarget : cleanUsername).toLowerCase();
+    if (!user) {
+      user = await User.findOne({
+        $or: [
+          { email: cleanEmail },
+          { username: cleanEmail },
+          { phoneNumber: cleanUsername },
+        ],
+      });
+    }
 
     // If user authenticated in Keycloak but not in MongoDB, create active account
     if (!user) {

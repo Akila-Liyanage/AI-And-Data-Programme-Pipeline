@@ -202,8 +202,11 @@ export default function UserManagementPage() {
     <DashboardLayout
       navigation={ADMIN_NAVIGATION}
       user={userDisplay}
-      notificationsCount={2}
-      onNotificationClick={() => { }}
+      notificationsCount={pendingCount}
+      onNotificationClick={() => {
+        setActiveTab('PENDING_VERIFICATION');
+        setStatusFilter('PENDING_VERIFICATION');
+      }}
       onProfileClick={() => navigate('/admin/profile')}
       onLogoutClick={handleLogout}
     >

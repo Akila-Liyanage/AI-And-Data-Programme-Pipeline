@@ -61,7 +61,7 @@ const AssignmentSchema = new Schema<IAssignment>(
     assignmentRole: {
       type: String,
       required: true,
-      enum: ['Project Lead', 'Supervisor', 'Contributor', 'Intern Contributor', 'Reviewer'],
+      trim: true,
       default: 'Contributor',
     },
     startDate: {

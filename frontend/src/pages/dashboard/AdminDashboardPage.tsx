@@ -543,23 +543,97 @@ export default function AdminDashboardPage() {
                 </Button>
               </div>
 
-              {/* Project Directory Safe State */}
-              <EmptyState
-                icon={<FolderKanban className="w-6 h-6 text-blue-600" />}
-                title="Projects Monitored in Dedicated Management Portal"
-                description="Active programme projects, assignments, and work-item breakdown weights are managed in the dedicated Projects Management portal."
-                action={
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    onClick={() => navigate('/admin/projects')}
-                    rightIcon={<ArrowRight className="w-3.5 h-3.5" />}
-                  >
-                    Open Projects Management
-                  </Button>
-                }
-                minHeight="min-h-[180px]"
-              />
+              {/* Live Project Directory */}
+              {isLoading ? (
+                <div className="py-8 text-center text-xs text-slate-500 flex items-center justify-center gap-2">
+                  <div className="w-4 h-4 border-2 border-[var(--color-brand-blue)] border-t-transparent rounded-full animate-spin" />
+                  <span>Loading active projects...</span>
+                </div>
+              ) : projects.length === 0 ? (
+                <EmptyState
+                  icon={<FolderKanban className="w-6 h-6 text-blue-600" />}
+                  title="No Projects Registered"
+                  description="Active programme projects, assignments, and work-item breakdown weights will appear here once created."
+                  action={
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      onClick={() => navigate('/admin/projects')}
+                      rightIcon={<ArrowRight className="w-3.5 h-3.5" />}
+                    >
+                      Create First Project
+                    </Button>
+                  }
+                  minHeight="min-h-[180px]"
+                />
+              ) : (
+                <div className="space-y-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    {projects.slice(0, 4).map((p) => {
+                      const doneItems = (p.workItems || []).filter(
+                        (wi: any) => wi.status === 'DONE' || wi.status === 'Completed'
+                      ).length;
+                      const totalItems = (p.workItems || []).length;
+                      const progressVal = typeof p.progress === 'number' ? p.progress : 0;
+
+                      return (
+                        <div
+                          key={p.projectId || p._id || p.id}
+                          onClick={() => navigate('/admin/projects')}
+                          className="p-4 rounded-xl border border-slate-200/90 bg-white hover:border-blue-400 hover:shadow-xs transition-all cursor-pointer flex flex-col justify-between gap-3 group"
+                        >
+                          <div>
+                            <div className="flex items-center justify-between gap-2 mb-1.5">
+                              <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 font-bold border border-blue-100">
+                                {p.projectId}
+                              </span>
+                              <Badge size="sm" variant={p.status === 'Completed' ? 'success' : 'blue'}>
+                                {p.category || 'AI'}
+                              </Badge>
+                            </div>
+                            <h4 className="text-xs font-bold text-slate-900 line-clamp-1 group-hover:text-blue-600 transition-colors">
+                              {p.name}
+                            </h4>
+                            <p className="text-[11px] text-slate-500 mt-0.5 flex items-center gap-1.5">
+                              <span className="font-medium text-slate-700">Lead:</span>
+                              <span className="truncate">{p.projectLead || 'Unassigned'}</span>
+                            </p>
+                          </div>
+
+                          <div className="space-y-1.5 pt-2 border-t border-slate-100 text-[11px]">
+                            <div className="flex items-center justify-between">
+                              <span className="text-slate-500 font-medium">Progress</span>
+                              <span className="font-bold text-slate-800">{progressVal}%</span>
+                            </div>
+                            <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                              <div
+                                className="h-full bg-blue-500 rounded-full transition-all duration-300"
+                                style={{ width: `${progressVal}%` }}
+                              />
+                            </div>
+                            <div className="flex items-center justify-between text-[10px] text-slate-400 pt-0.5">
+                              <span>{doneItems} / {totalItems} items completed</span>
+                              <span>{p.assignedMembersCount || 0} assigned</span>
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  <div className="pt-2 flex items-center justify-between text-xs text-slate-500">
+                    <span>Showing top {Math.min(4, projects.length)} of {projects.length} registered projects</span>
+                    <button
+                      type="button"
+                      onClick={() => navigate('/admin/projects')}
+                      className="font-bold text-blue-600 hover:text-blue-700 flex items-center gap-1 cursor-pointer"
+                    >
+                      <span>View all projects</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
 
           </div>

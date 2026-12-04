@@ -155,6 +155,7 @@ export const loginWithKeycloak = async (
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: body.toString(),
+      signal: AbortSignal.timeout(3500),
     });
 
     if (!response.ok) {

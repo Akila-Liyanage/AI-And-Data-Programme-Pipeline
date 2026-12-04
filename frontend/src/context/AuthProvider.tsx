@@ -198,10 +198,21 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
           const data = await response.json();
           if (!response.ok) {
-            throw new Error(data.message || kcErr.message || 'Keycloak authentication failed');
+            // Also attempt standard /auth/login for local database credentials
+            const localLoginRes = await fetch(`${API_BASE_URL}/auth/login`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ identifier: username, password }),
+            });
+            const localData = await localLoginRes.json();
+            if (!localLoginRes.ok) {
+              throw new Error(data.message || localData.message || kcErr.message || 'Keycloak authentication failed');
+            }
+            accessToken = localData.token;
+          } else {
+            accessToken = data.token;
+            refreshToken = data.keycloakTokens?.refresh_token;
           }
-          accessToken = data.token;
-          refreshToken = data.keycloakTokens?.refresh_token;
         }
 
         // Save Keycloak tokens securely in localStorage
